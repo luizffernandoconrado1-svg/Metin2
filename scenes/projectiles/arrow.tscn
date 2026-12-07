@@ -1,0 +1,50 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/projectiles/arrow.gd" id="1_arrow"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_arrow"]
+size = Vector3(0.3, 0.6, 0.9)
+
+[sub_resource type="StandardMaterial3D" id="Mat_shaft"]
+albedo_color = Color(0.55, 0.38, 0.2, 1)
+
+[sub_resource type="StandardMaterial3D" id="Mat_tip"]
+albedo_color = Color(0.8, 0.8, 0.85, 1)
+metallic = 0.6
+
+[sub_resource type="StandardMaterial3D" id="Mat_feather"]
+albedo_color = Color(0.9, 0.25, 0.2, 1)
+
+[sub_resource type="BoxMesh" id="Mesh_shaft"]
+material = SubResource("Mat_shaft")
+size = Vector3(0.05, 0.05, 0.8)
+
+[sub_resource type="BoxMesh" id="Mesh_tip"]
+material = SubResource("Mat_tip")
+size = Vector3(0.1, 0.1, 0.14)
+
+[sub_resource type="BoxMesh" id="Mesh_feather"]
+material = SubResource("Mat_feather")
+size = Vector3(0.16, 0.02, 0.16)
+
+[node name="Arrow" type="Area3D"]
+collision_layer = 8
+collision_mask = 5
+monitorable = false
+script = ExtResource("1_arrow")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("BoxShape3D_arrow")
+
+[node name="Visual" type="Node3D" parent="."]
+
+[node name="Shaft" type="MeshInstance3D" parent="Visual"]
+mesh = SubResource("Mesh_shaft")
+
+[node name="Tip" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.45)
+mesh = SubResource("Mesh_tip")
+
+[node name="Feather" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.36)
+mesh = SubResource("Mesh_feather")

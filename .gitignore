@@ -1,0 +1,8 @@
+# Godot 4
+.godot/
+/android/
+*.translation
+export_presets.cfg.bak
+.mono/
+data_*/
+mono_crash.*.json

@@ -1,0 +1,120 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/player/archer.gd" id="1_archer"]
+[ext_resource type="Script" path="res://scripts/ui/floating_health_bar.gd" id="2_bar"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
+radius = 0.4
+height = 1.8
+
+[sub_resource type="StandardMaterial3D" id="Mat_tunic"]
+albedo_color = Color(0.22, 0.42, 0.2, 1)
+
+[sub_resource type="StandardMaterial3D" id="Mat_cloak"]
+albedo_color = Color(0.16, 0.3, 0.15, 1)
+
+[sub_resource type="StandardMaterial3D" id="Mat_skin"]
+albedo_color = Color(0.93, 0.76, 0.6, 1)
+
+[sub_resource type="StandardMaterial3D" id="Mat_leather"]
+albedo_color = Color(0.4, 0.26, 0.14, 1)
+
+[sub_resource type="StandardMaterial3D" id="Mat_bow"]
+albedo_color = Color(0.62, 0.42, 0.2, 1)
+
+[sub_resource type="CapsuleMesh" id="Mesh_torso"]
+material = SubResource("Mat_tunic")
+radius = 0.3
+height = 0.95
+
+[sub_resource type="SphereMesh" id="Mesh_head"]
+material = SubResource("Mat_skin")
+radius = 0.22
+height = 0.44
+
+[sub_resource type="CylinderMesh" id="Mesh_hood"]
+material = SubResource("Mat_cloak")
+top_radius = 0.0
+bottom_radius = 0.28
+height = 0.5
+
+[sub_resource type="CylinderMesh" id="Mesh_leg"]
+material = SubResource("Mat_leather")
+top_radius = 0.1
+bottom_radius = 0.09
+height = 0.55
+
+[sub_resource type="CylinderMesh" id="Mesh_quiver"]
+material = SubResource("Mat_leather")
+top_radius = 0.1
+bottom_radius = 0.08
+height = 0.6
+
+[sub_resource type="BoxMesh" id="Mesh_bow_limb"]
+material = SubResource("Mat_bow")
+size = Vector3(0.05, 0.55, 0.06)
+
+[sub_resource type="BoxMesh" id="Mesh_bow_string"]
+size = Vector3(0.01, 1.0, 0.01)
+
+[node name="Archer" type="CharacterBody3D" groups=["player"]]
+collision_layer = 2
+collision_mask = 5
+script = ExtResource("1_archer")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("CapsuleShape3D_body")
+
+[node name="Visual" type="Node3D" parent="."]
+
+[node name="Model" type="Node3D" parent="Visual"]
+
+[node name="Torso" type="MeshInstance3D" parent="Visual/Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.98, 0)
+mesh = SubResource("Mesh_torso")
+
+[node name="Head" type="MeshInstance3D" parent="Visual/Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
+mesh = SubResource("Mesh_head")
+
+[node name="Hood" type="MeshInstance3D" parent="Visual/Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.78, -0.04)
+mesh = SubResource("Mesh_hood")
+
+[node name="LegLeft" type="MeshInstance3D" parent="Visual/Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.13, 0.28, 0)
+mesh = SubResource("Mesh_leg")
+
+[node name="LegRight" type="MeshInstance3D" parent="Visual/Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.13, 0.28, 0)
+mesh = SubResource("Mesh_leg")
+
+[node name="Quiver" type="MeshInstance3D" parent="Visual/Model"]
+transform = Transform3D(0.9063, 0, -0.4226, 0, 1, 0, 0.4226, 0, 0.9063, 0.12, 1.15, -0.32)
+mesh = SubResource("Mesh_quiver")
+
+[node name="Bow" type="Node3D" parent="Visual/Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.38, 1.0, 0.25)
+
+[node name="LimbUpper" type="MeshInstance3D" parent="Visual/Model/Bow"]
+transform = Transform3D(1, 0, 0, 0, 0.9659, -0.2588, 0, 0.2588, 0.9659, 0, 0.26, 0.07)
+mesh = SubResource("Mesh_bow_limb")
+
+[node name="LimbLower" type="MeshInstance3D" parent="Visual/Model/Bow"]
+transform = Transform3D(1, 0, 0, 0, 0.9659, 0.2588, 0, -0.2588, 0.9659, 0, -0.26, 0.07)
+mesh = SubResource("Mesh_bow_limb")
+
+[node name="String" type="MeshInstance3D" parent="Visual/Model/Bow"]
+mesh = SubResource("Mesh_bow_string")
+
+[node name="Muzzle" type="Marker3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0.7)
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="Visual"]
+
+[node name="FloatingHealthBar" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.35, 0)
+script = ExtResource("2_bar")
+fill_color = Color(0.2, 0.8, 0.25, 1)
+title_color = Color(0.75, 0.9, 1, 1)

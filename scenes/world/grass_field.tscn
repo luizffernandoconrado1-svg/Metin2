@@ -1,0 +1,208 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/field_decorator.gd" id="1_deco"]
+
+[sub_resource type="FastNoiseLite" id="Noise_grass"]
+frequency = 0.03
+fractal_octaves = 4
+
+[sub_resource type="Gradient" id="Gradient_grass"]
+offsets = PackedFloat32Array(0, 0.45, 0.75, 1)
+colors = PackedColorArray(0.24, 0.4, 0.13, 1, 0.33, 0.52, 0.18, 1, 0.42, 0.6, 0.22, 1, 0.55, 0.62, 0.28, 1)
+
+[sub_resource type="NoiseTexture2D" id="NoiseTex_grass"]
+width = 512
+height = 512
+seamless = true
+color_ramp = SubResource("Gradient_grass")
+noise = SubResource("Noise_grass")
+
+[sub_resource type="StandardMaterial3D" id="Mat_grass"]
+albedo_texture = SubResource("NoiseTex_grass")
+roughness = 1.0
+uv1_scale = Vector3(4, 4, 1)
+
+[sub_resource type="StandardMaterial3D" id="Mat_grass_outer"]
+albedo_texture = SubResource("NoiseTex_grass")
+albedo_color = Color(0.7, 0.75, 0.7, 1)
+roughness = 1.0
+uv1_scale = Vector3(8, 8, 1)
+
+[sub_resource type="FastNoiseLite" id="Noise_dirt"]
+frequency = 0.08
+
+[sub_resource type="Gradient" id="Gradient_dirt"]
+offsets = PackedFloat32Array(0, 0.5, 1)
+colors = PackedColorArray(0.34, 0.24, 0.14, 1, 0.47, 0.34, 0.2, 1, 0.56, 0.43, 0.27, 1)
+
+[sub_resource type="NoiseTexture2D" id="NoiseTex_dirt"]
+width = 256
+height = 256
+seamless = true
+color_ramp = SubResource("Gradient_dirt")
+noise = SubResource("Noise_dirt")
+
+[sub_resource type="StandardMaterial3D" id="Mat_dirt"]
+albedo_texture = SubResource("NoiseTex_dirt")
+roughness = 1.0
+uv1_triplanar = true
+uv1_scale = Vector3(0.15, 0.15, 0.15)
+
+[sub_resource type="StandardMaterial3D" id="Mat_fence"]
+albedo_color = Color(0.45, 0.31, 0.18, 1)
+roughness = 1.0
+
+[sub_resource type="PlaneMesh" id="Mesh_ground"]
+material = SubResource("Mat_grass")
+size = Vector2(80, 80)
+
+[sub_resource type="PlaneMesh" id="Mesh_ground_outer"]
+material = SubResource("Mat_grass_outer")
+size = Vector2(170, 170)
+
+[sub_resource type="BoxShape3D" id="Shape_ground"]
+size = Vector3(80, 1, 80)
+
+[sub_resource type="BoxMesh" id="Mesh_road"]
+material = SubResource("Mat_dirt")
+size = Vector3(4, 0.04, 76)
+
+[sub_resource type="BoxMesh" id="Mesh_trail_long"]
+material = SubResource("Mat_dirt")
+size = Vector3(3, 0.04, 40)
+
+[sub_resource type="BoxMesh" id="Mesh_trail_short"]
+material = SubResource("Mat_dirt")
+size = Vector3(2.5, 0.04, 30)
+
+[sub_resource type="CylinderMesh" id="Mesh_patch_small"]
+material = SubResource("Mat_dirt")
+top_radius = 3.0
+bottom_radius = 3.0
+height = 0.04
+radial_segments = 24
+rings = 1
+
+[sub_resource type="CylinderMesh" id="Mesh_patch_big"]
+material = SubResource("Mat_dirt")
+top_radius = 5.0
+bottom_radius = 5.0
+height = 0.04
+radial_segments = 28
+rings = 1
+
+[sub_resource type="BoxShape3D" id="Shape_wall_ns"]
+size = Vector3(82, 6, 1)
+
+[sub_resource type="BoxShape3D" id="Shape_wall_ew"]
+size = Vector3(1, 6, 82)
+
+[sub_resource type="BoxMesh" id="Mesh_rail_ns"]
+material = SubResource("Mat_fence")
+size = Vector3(80, 0.14, 0.12)
+
+[sub_resource type="BoxMesh" id="Mesh_rail_ew"]
+material = SubResource("Mat_fence")
+size = Vector3(0.12, 0.14, 80)
+
+[node name="GrassField" type="Node3D"]
+
+[node name="Ground" type="StaticBody3D" parent="."]
+collision_mask = 0
+
+[node name="GroundMesh" type="MeshInstance3D" parent="Ground"]
+mesh = SubResource("Mesh_ground")
+
+[node name="GroundCollision" type="CollisionShape3D" parent="Ground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+shape = SubResource("Shape_ground")
+
+[node name="OuterGround" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.03, 0)
+mesh = SubResource("Mesh_ground_outer")
+
+[node name="Paths" type="Node3D" parent="."]
+
+[node name="MainRoad" type="MeshInstance3D" parent="Paths" groups=["map_path"]]
+transform = Transform3D(0.9659, 0, 0.2588, 0, 1, 0, -0.2588, 0, 0.9659, 0, 0.02, 0)
+mesh = SubResource("Mesh_road")
+
+[node name="EastTrail" type="MeshInstance3D" parent="Paths" groups=["map_path"]]
+transform = Transform3D(0.5, 0, 0.866, 0, 1, 0, -0.866, 0, 0.5, 15, 0.025, -6)
+mesh = SubResource("Mesh_trail_long")
+
+[node name="WestTrail" type="MeshInstance3D" parent="Paths" groups=["map_path"]]
+transform = Transform3D(0.766, 0, -0.6428, 0, 1, 0, 0.6428, 0, 0.766, -16, 0.03, 13)
+mesh = SubResource("Mesh_trail_short")
+
+[node name="NorthTrail" type="MeshInstance3D" parent="Paths" groups=["map_path"]]
+transform = Transform3D(6.123e-17, 0, 1, 0, 1, 0, -1, 0, 6.123e-17, -10, 0.035, -24)
+mesh = SubResource("Mesh_trail_short")
+
+[node name="DirtPatchEast" type="MeshInstance3D" parent="Paths" groups=["map_path"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 0.022, 16)
+mesh = SubResource("Mesh_patch_small")
+
+[node name="DirtPatchWest" type="MeshInstance3D" parent="Paths" groups=["map_path"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24, 0.027, -10)
+mesh = SubResource("Mesh_patch_small")
+
+[node name="DirtClearing" type="MeshInstance3D" parent="Paths" groups=["map_path"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 0.032, -24)
+mesh = SubResource("Mesh_patch_big")
+
+[node name="Decorations" type="Node3D" parent="."]
+script = ExtResource("1_deco")
+
+[node name="Boundaries" type="StaticBody3D" parent="."]
+collision_mask = 0
+
+[node name="WallNorth" type="CollisionShape3D" parent="Boundaries"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, -40.5)
+shape = SubResource("Shape_wall_ns")
+
+[node name="WallSouth" type="CollisionShape3D" parent="Boundaries"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 40.5)
+shape = SubResource("Shape_wall_ns")
+
+[node name="WallEast" type="CollisionShape3D" parent="Boundaries"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40.5, 3, 0)
+shape = SubResource("Shape_wall_ew")
+
+[node name="WallWest" type="CollisionShape3D" parent="Boundaries"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -40.5, 3, 0)
+shape = SubResource("Shape_wall_ew")
+
+[node name="Fence" type="Node3D" parent="Boundaries"]
+
+[node name="RailNorthTop" type="MeshInstance3D" parent="Boundaries/Fence"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, -40)
+mesh = SubResource("Mesh_rail_ns")
+
+[node name="RailNorthLow" type="MeshInstance3D" parent="Boundaries/Fence"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.38, -40)
+mesh = SubResource("Mesh_rail_ns")
+
+[node name="RailSouthTop" type="MeshInstance3D" parent="Boundaries/Fence"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 40)
+mesh = SubResource("Mesh_rail_ns")
+
+[node name="RailSouthLow" type="MeshInstance3D" parent="Boundaries/Fence"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.38, 40)
+mesh = SubResource("Mesh_rail_ns")
+
+[node name="RailEastTop" type="MeshInstance3D" parent="Boundaries/Fence"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 0.75, 0)
+mesh = SubResource("Mesh_rail_ew")
+
+[node name="RailEastLow" type="MeshInstance3D" parent="Boundaries/Fence"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 0.38, 0)
+mesh = SubResource("Mesh_rail_ew")
+
+[node name="RailWestTop" type="MeshInstance3D" parent="Boundaries/Fence"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -40, 0.75, 0)
+mesh = SubResource("Mesh_rail_ew")
+
+[node name="RailWestLow" type="MeshInstance3D" parent="Boundaries/Fence"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -40, 0.38, 0)
+mesh = SubResource("Mesh_rail_ew")
