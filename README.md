@@ -10,11 +10,14 @@ arqueiro jogável, javalis hostis com respawn, XP/Gold/nível e HUD com joystick
 ### Controles
 | Ação | PC | Mobile |
 |---|---|---|
-| Mover | WASD / setas, ou arrastar o joystick com o mouse | Joystick virtual (canto inferior esquerdo) |
-| Atacar | Espaço / J, clique no mundo, botão vermelho ou slot 1 da barra | Botão de ataque (segurar = ataque contínuo) |
+| Correr | WASD / setas, ou arrastar o joystick até a borda | Joystick bem inclinado |
+| Andar | Shift + WASD / setas, ou joystick pouco inclinado | Joystick pouco inclinado |
+| Selecionar alvo | Clique no monstro (aparece um anel vermelho) | Toque no monstro |
+| Limpar alvo | Clique no chão vazio | Toque no chão vazio |
+| Atacar | Espaço / J, botão vermelho ou slot 1 da barra | Botão de ataque (segurar = ataque contínuo) |
 
-O ataque mira automaticamente no monstro vivo mais próximo dentro do alcance (15 m);
-sem alvo, a flecha sai na direção em que o arqueiro está virado.
+Regra do ataque: com um alvo selecionado, a flecha vai nele; sem seleção, vai no
+monstro vivo mais próximo dentro do alcance (15 m); sem nenhum, sai para a frente.
 
 ## Estrutura
 ```
@@ -35,11 +38,31 @@ scripts/ui/*.gd                   HUD, joystick, botão de ataque, barra de habi
 scripts/fx/floating_text.gd       Números de dano / +XP / +Gold / LEVEL UP
 ```
 
-## Trocar modelos e animações
-- Arqueiro e javali: substitua os filhos de `Visual/Model` por um `.glb`/cena própria (frente = **+Z**).
-- Animações: crie no `Visual/AnimationPlayer` as animações `idle`, `walk`, `attack`, `hurt`, `death`.
-  Se existir `walk`, os scripts usam o AnimationPlayer no lugar do balanço procedural.
-- Pastas `assets/models`, `assets/textures` e `assets/audio` estão reservadas para isso.
+## Boneco do jogador e animações
+- Modelo: `assets/characters/mannequin/Mannequin_F.glb`, instanciado em `Visual/Model` do `archer.tscn`.
+- Animações: `assets/animations/UAL2_Standard.glb` (mesmo esqueleto). O nó
+  `Visual/CharacterAnimator` copia as animações para o `Visual/AnimationPlayer` ao iniciar
+  e escolhe uma para cada ação. A escolha aparece no console (`CharacterAnimator: idle=...`).
+
+| Ação | Animação usada hoje (UAL2) | Observação |
+|---|---|---|
+| Parado | `Idle_FoldArms_Loop` | |
+| Andar | `Walk_Carry_Loop` | o pacote UAL2 não tem caminhada simples |
+| Correr | `Walk_Carry_Loop` acelerada | o pacote UAL2 não tem corrida |
+| Atirar com arco | `OverhandThrow` | o pacote UAL2 não tem disparo de arco |
+| Levar dano | `Hit_Knockback` | |
+| Morrer | `LayToIdle` de trás para frente | o pacote UAL2 não tem morte |
+
+Para usar animações melhores, coloque outro `.glb` com o mesmo esqueleto (ex.: *Universal
+Animation Library* 1, que tem `Walk_Loop`, `Jog_Fwd_Loop`, `Death01`, `Hit_Chest`) em
+`assets/animations/` e adicione o caminho em **Animation Sources** do `CharacterAnimator`.
+Os nomes conhecidos são escolhidos sozinhos; para forçar outro, coloque o nome no topo da
+lista do candidato correspondente no Inspector.
+
+- Arco: o nó `Visual/Model/Bow` é preso ao osso `hand_l` ao iniciar. Ajuste
+  **Bow Position / Bow Rotation Degrees** no `CharacterAnimator` se ficar torto.
+- Se o boneco aparecer de costas, gire o nó `Visual/Model/Mannequin_F` 180° em Y.
+- `assets/source/` (.blend, .fbx, versão RM) tem `.gdignore`: a Godot não importa essa pasta.
 
 ## Camadas de física
 1 `world` · 2 `player` · 3 `monsters` · 4 `projectiles`

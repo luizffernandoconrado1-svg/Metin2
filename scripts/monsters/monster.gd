@@ -56,6 +56,9 @@ var _player: Node3D = null
 @onready var anim_player: AnimationPlayer = $Visual/AnimationPlayer
 @onready var health_bar: Node3D = $FloatingHealthBar
 @onready var collision_shape: CollisionShape3D = $CollisionShape3D
+@onready var selection_ring: MeshInstance3D = get_node_or_null("SelectionRing") as MeshInstance3D
+
+var _selected: bool = false
 
 
 func _ready() -> void:
@@ -68,6 +71,18 @@ func _ready() -> void:
 
 func is_alive() -> bool:
 	return state != State.DEAD
+
+
+## Chamado pelo jogador ao selecionar/deselecionar este monstro como alvo.
+func set_selected(value: bool) -> void:
+	_selected = value and is_alive()
+	if selection_ring != null:
+		selection_ring.visible = _selected
+
+
+func _process(delta: float) -> void:
+	if _selected and selection_ring != null:
+		selection_ring.rotate_y(delta * 2.0)
 
 
 func _get_player() -> Node3D:
@@ -252,6 +267,7 @@ func _die(killer: Node) -> void:
 	_windup_left = -1.0
 	collision_shape.set_deferred("disabled", true)
 	health_bar.visible = false
+	set_selected(false)
 	_play_anim("death")
 
 	var gold_amount: int = maxi(0, gold_reward + randi_range(-gold_variance, gold_variance))
