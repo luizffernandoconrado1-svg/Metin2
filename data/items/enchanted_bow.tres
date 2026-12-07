@@ -1,0 +1,22 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="1_item"]
+[ext_resource type="PackedScene" path="res://assets/weapons/enchanted_bow.glb" id="2_model"]
+
+[resource]
+script = ExtResource("1_item")
+id = "enchanted_bow"
+display_name = "Arco Encantado"
+description = "Arco leve de madeira com runas vermelhas."
+slot_type = "weapon"
+weapon_type = "bow"
+price = 10
+attack_min = 5
+attack_max = 10
+attack_speed_min = 3
+attack_speed_max = 8
+icon_kind = "bow"
+model_scene = ExtResource("2_model")
+model_position = Vector3(0.08, 0, 0)
+model_rotation_degrees = Vector3(0, 0, 0)
+model_scale = 0.17

@@ -10,6 +10,8 @@ const KEY_BINDINGS: Dictionary = {
 	"move_down": [KEY_S, KEY_DOWN],
 	"attack": [KEY_SPACE, KEY_J],
 	"walk": [KEY_SHIFT],
+	"inventory": [KEY_I, KEY_B],
+	"interact": [KEY_E],
 }
 
 

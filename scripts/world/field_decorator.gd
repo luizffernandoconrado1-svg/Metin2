@@ -7,8 +7,8 @@ extends Node3D
 @export var random_seed: int = 7
 @export var play_half_extent: float = 40.0
 @export var outer_half_extent: float = 62.0
-@export var spawn_clear_center: Vector3 = Vector3(0.0, 0.0, 6.0)
-@export var spawn_clear_radius: float = 6.0
+@export var spawn_clear_center: Vector3 = Vector3(-2.0, 0.0, 5.0)
+@export var spawn_clear_radius: float = 9.0
 @export var grass_tufts: int = 2200
 @export var flowers: int = 350
 @export var bushes: int = 45

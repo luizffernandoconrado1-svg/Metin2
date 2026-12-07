@@ -6,6 +6,8 @@
 [ext_resource type="Script" path="res://scripts/ui/skill_bar.gd" id="4_skillbar"]
 [ext_resource type="Script" path="res://scripts/ui/virtual_joystick.gd" id="5_joystick"]
 [ext_resource type="Script" path="res://scripts/ui/attack_button.gd" id="6_attack"]
+[ext_resource type="Script" path="res://scripts/ui/inventory_panel.gd" id="7_inventory"]
+[ext_resource type="Script" path="res://scripts/ui/shop_panel.gd" id="8_shop"]
 
 [sub_resource type="StyleBoxFlat" id="Style_panel"]
 bg_color = Color(0.07, 0.06, 0.05, 0.82)
@@ -33,7 +35,7 @@ bg_color = Color(0.78, 0.12, 0.1, 1)
 [sub_resource type="StyleBoxFlat" id="Style_xp_fill"]
 bg_color = Color(0.25, 0.55, 0.95, 1)
 
-[node name="HUD" type="CanvasLayer"]
+[node name="HUD" type="CanvasLayer" groups=["hud"]]
 script = ExtResource("1_hud")
 
 [node name="Root" type="Control" parent="."]
@@ -213,3 +215,69 @@ theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 28
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="InventoryButton" type="Button" parent="Root"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -340.0
+offset_top = -120.0
+offset_right = -220.0
+offset_bottom = -64.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_font_sizes/font_size = 18
+text = "Bolsa (I)"
+
+[node name="InteractButton" type="Button" parent="Root"]
+visible = false
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -340.0
+offset_top = -196.0
+offset_right = -220.0
+offset_bottom = -134.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.75, 1, 0.7, 1)
+theme_override_font_sizes/font_size = 20
+text = "Falar (E)"
+
+[node name="ShopPanel" type="Panel" parent="Root"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -240.0
+offset_top = -160.0
+offset_right = 240.0
+offset_bottom = 160.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("Style_panel")
+script = ExtResource("8_shop")
+
+[node name="InventoryPanel" type="Panel" parent="Root"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -235.0
+offset_top = -215.0
+offset_right = 235.0
+offset_bottom = 215.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("Style_panel")
+script = ExtResource("7_inventory")

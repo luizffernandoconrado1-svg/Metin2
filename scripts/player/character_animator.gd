@@ -34,11 +34,16 @@ extends Node
 @export var run_anim_speed: float = 1.0
 ## Velocidade usada quando não há animação de corrida e a de andar é reaproveitada.
 @export var run_fallback_speed: float = 1.8
-@export var hurt_anim_speed: float = 1.3
+@export var hurt_anim_speed: float = 1.0
+## O dano toca só o começo da animação (o "tranco") e volta para parado/andar.
+## Evita que animações de knockback derrubem o personagem a cada golpe.
+## Use 0 para tocar a animação inteira.
+@export var hurt_max_duration: float = 0.28
 @export var death_anim_speed: float = 1.0
 
-@export_group("Arco na mão")
-@export var bow_node_path: NodePath = ^"../Model/Bow"
+@export_group("Arma na mão")
+## Nó que recebe o modelo da arma equipada; é preso ao osso abaixo.
+@export var bow_node_path: NodePath = ^"../Model/WeaponHolder"
 @export var bow_bone: String = "hand_l"
 @export var bow_position: Vector3 = Vector3(0.0, 0.08, 0.0)
 @export var bow_rotation_degrees: Vector3 = Vector3(0.0, 0.0, 90.0)
@@ -208,7 +213,10 @@ func update_locomotion(moving: bool, running: bool) -> void:
 	if _current_key == key and _anim_player.is_playing():
 		return
 	var anim_name: StringName = _resolved[key]
-	_anim_player.play(anim_name, blend_time, speed)
+	var blend: float = blend_time
+	if _current_key == "hurt":
+		blend = 0.22
+	_anim_player.play(anim_name, blend, speed)
 	_current_key = key
 
 
@@ -233,10 +241,14 @@ func play_hurt() -> void:
 		return
 	var anim_name: StringName = _resolved["hurt"]
 	var anim: Animation = _anim_player.get_animation(anim_name)
-	_anim_player.play(anim_name, 0.08, hurt_anim_speed)
+	_anim_player.play(anim_name, 0.06, hurt_anim_speed)
 	_anim_player.seek(0.0, true)
 	_current_key = "hurt"
-	_lock_left = anim.length / maxf(hurt_anim_speed, 0.1) * 0.8
+	var full_duration: float = anim.length / maxf(hurt_anim_speed, 0.1)
+	if hurt_max_duration > 0.0:
+		_lock_left = minf(full_duration, hurt_max_duration)
+	else:
+		_lock_left = full_duration
 
 
 ## Retorna true se havia animação de morte.

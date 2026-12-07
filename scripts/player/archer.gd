@@ -7,13 +7,16 @@ extends CharacterBody3D
 ##   - Botão Atacar / Espaço = atira no alvo selecionado; sem alvo
 ##     selecionado, atira no monstro vivo mais próximo dentro do alcance.
 ##   - Clique/toque no chão vazio = limpa a seleção.
+##   - Sem arco equipado não há ataque: compre um no Vendedor de Armas e
+##     arraste-o para o espaço ARMA do inventário.
 ##
 ## Estrutura visual (archer.tscn):
 ##   Visual              -> gira para a direção de movimento (frente = +Z)
-##     Model             -> boneco 3D (Mannequin_F.glb) + Arco (preso à mão pelo animador)
+##     Model             -> boneco 3D (Mannequin_F.glb) + WeaponHolder (preso à mão pelo animador)
 ##     Muzzle            -> ponto de saída da flecha
 ##     AnimationPlayer   -> recebe as animações carregadas pelo CharacterAnimator
 ##     CharacterAnimator -> escolhe idle/andar/correr/atirar/dano/morte
+##   Inventory           -> bolsa + arma equipada (scripts/player/inventory.gd)
 ##   FloatingHealthBar   -> barra de vida acima da cabeça
 
 signal stats_changed
@@ -21,9 +24,14 @@ signal leveled_up(new_level: int)
 signal died
 signal respawned
 signal target_changed(target: Node3D)
+## Mensagem curta para a HUD (ex.: "Equipe um arco").
+signal notice(text: String)
 
 const ARROW_SCENE: PackedScene = preload("res://scenes/projectiles/arrow.tscn")
 const FloatingText = preload("res://scripts/fx/floating_text.gd")
+const ItemData = preload("res://scripts/items/item_data.gd")
+const ItemInstance = preload("res://scripts/items/item_instance.gd")
+const InventoryScript = preload("res://scripts/player/inventory.gd")
 
 @export_group("Identidade")
 @export var character_name: String = "Arqueiro"
@@ -34,9 +42,10 @@ const FloatingText = preload("res://scripts/fx/floating_text.gd")
 @export var start_xp: int = 0
 @export var start_gold: int = 50
 @export var base_max_hp: int = 120
-@export var base_damage: int = 14
+## Dano base do personagem; o ATK do arco é somado a cada flecha.
+@export var base_damage: int = 8
 @export var hp_per_level: int = 20
-@export var damage_per_level: int = 4
+@export var damage_per_level: int = 3
 
 @export_group("Movimento")
 ## Velocidade correndo (joystick quase no máximo ou teclado).
@@ -49,6 +58,7 @@ const FloatingText = preload("res://scripts/fx/floating_text.gd")
 @export var gravity: float = 25.0
 
 @export_group("Ataque")
+## Tempo entre flechas sem bônus. O bônus "Vel. Atk" do arco reduz esse tempo.
 @export var attack_cooldown: float = 0.55
 @export var attack_range: float = 15.0
 @export var arrow_speed: float = 26.0
@@ -56,6 +66,8 @@ const FloatingText = preload("res://scripts/fx/floating_text.gd")
 @export var arrow_release_delay: float = 0.2
 ## Raio (em pixels na tela) para selecionar um monstro com clique/toque.
 @export var pick_radius_px: float = 70.0
+## Distância máxima para conversar com um NPC.
+@export var interact_distance: float = 4.5
 @export var respawn_delay: float = 3.0
 
 var level: int = 1
@@ -76,6 +88,8 @@ var _is_running: bool = false
 var _anim_time: float = 0.0
 var _joystick: Node = null
 var _attack_button: Node = null
+var _notice_cooldown: float = 0.0
+var _weapon_model: Node3D = null
 
 @onready var visual: Node3D = $Visual
 @onready var model: Node3D = $Visual/Model
@@ -84,6 +98,8 @@ var _attack_button: Node = null
 @onready var animator: Node = get_node_or_null("Visual/CharacterAnimator")
 @onready var health_bar: Node3D = $FloatingHealthBar
 @onready var collision_shape: CollisionShape3D = $CollisionShape3D
+@onready var weapon_holder: Node3D = $Visual/Model/WeaponHolder
+@onready var inventory: InventoryScript = $Inventory
 
 
 func _ready() -> void:
@@ -94,6 +110,8 @@ func _ready() -> void:
 	hp = max_hp
 	_spawn_position = global_position
 	_update_health_bar()
+	inventory.changed.connect(_on_inventory_changed)
+	_on_inventory_changed()
 	# Os controles da HUD entram na árvore depois do jogador.
 	_find_controls.call_deferred()
 
@@ -145,6 +163,7 @@ func add_rewards(xp_amount: int, gold_amount: int) -> void:
 
 func _physics_process(delta: float) -> void:
 	_cooldown_left = maxf(_cooldown_left - delta, 0.0)
+	_notice_cooldown = maxf(_notice_cooldown - delta, 0.0)
 	_aim_lock_left = maxf(_aim_lock_left - delta, 0.0)
 
 	if not is_on_floor():
@@ -189,12 +208,20 @@ func _physics_process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	# Clique/toque no mundo (fora dos botões da HUD): seleciona o monstro
-	# sob o cursor ou limpa a seleção ao tocar no chão.
+	# Clique/toque no mundo (fora dos painéis da HUD): conversa com o NPC
+	# sob o cursor, seleciona o monstro ou limpa a seleção ao tocar no chão.
 	if event is InputEventMouseButton:
 		var mb: InputEventMouseButton = event as InputEventMouseButton
 		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+			var npc: Node3D = _pick_group_at("npcs", mb.position, 1.0)
+			if npc != null:
+				_try_interact(npc)
+				return
 			select_target(_pick_monster_at(mb.position))
+	elif event.is_action_pressed("interact"):
+		var nearest_npc: Node3D = get_nearest_npc()
+		if nearest_npc != null:
+			_try_interact(nearest_npc)
 
 
 func _get_joystick_vector() -> Vector2:
@@ -238,16 +265,20 @@ func _is_target_valid(target: Node3D) -> bool:
 
 
 func _pick_monster_at(screen_pos: Vector2) -> Node3D:
+	return _pick_group_at("monsters", screen_pos, 0.6)
+
+
+func _pick_group_at(group: StringName, screen_pos: Vector2, height: float) -> Node3D:
 	var camera: Camera3D = get_viewport().get_camera_3d()
 	if camera == null:
 		return null
 	var best: Node3D = null
 	var best_dist: float = pick_radius_px
-	for node: Node in get_tree().get_nodes_in_group("monsters"):
+	for node: Node in get_tree().get_nodes_in_group(group):
 		var monster: Node3D = node as Node3D
 		if not _is_target_valid(monster):
 			continue
-		var world_pos: Vector3 = monster.global_position + Vector3(0.0, 0.6, 0.0)
+		var world_pos: Vector3 = monster.global_position + Vector3(0.0, height, 0.0)
 		if camera.is_position_behind(world_pos):
 			continue
 		var d: float = camera.unproject_position(world_pos).distance_to(screen_pos)
@@ -278,26 +309,128 @@ func get_attack_target() -> Node3D:
 	return _find_nearest_target()
 
 
+# --- NPCs -------------------------------------------------------------------
+
+func get_nearest_npc() -> Node3D:
+	var best: Node3D = null
+	var best_dist: float = interact_distance
+	for node: Node in get_tree().get_nodes_in_group("npcs"):
+		var npc: Node3D = node as Node3D
+		if npc == null:
+			continue
+		var d: float = global_position.distance_to(npc.global_position)
+		if d <= best_dist:
+			best_dist = d
+			best = npc
+	return best
+
+
+func _try_interact(npc: Node3D) -> void:
+	if is_dead:
+		return
+	if global_position.distance_to(npc.global_position) > interact_distance:
+		_notify("Chegue mais perto para conversar.")
+		return
+	if npc.has_method("interact"):
+		npc.call("interact", self)
+
+
+# --- Inventário / loja ------------------------------------------------------
+
+func get_equipped_weapon() -> ItemInstance:
+	return inventory.weapon
+
+
+## Compra um item. Retorna "" em caso de sucesso ou o motivo da falha.
+func buy_item(item_data: ItemData) -> String:
+	if item_data == null:
+		return "Item inválido."
+	if gold < item_data.price:
+		return "Gold insuficiente (precisa de %d)." % item_data.price
+	if inventory.first_free_index() < 0:
+		return "Inventário cheio."
+	var item: ItemInstance = ItemInstance.create(item_data) as ItemInstance
+	gold -= item_data.price
+	inventory.add_item(item)
+	stats_changed.emit()
+	return ""
+
+
+func _on_inventory_changed() -> void:
+	_update_weapon_model()
+	stats_changed.emit()
+
+
+func _update_weapon_model() -> void:
+	if _weapon_model != null and is_instance_valid(_weapon_model):
+		_weapon_model.queue_free()
+	_weapon_model = null
+	var weapon: ItemInstance = inventory.weapon
+	if weapon == null or weapon.data == null or weapon.data.model_scene == null:
+		return
+	var model_instance: Node3D = weapon.data.model_scene.instantiate() as Node3D
+	if model_instance == null:
+		return
+	weapon_holder.add_child(model_instance)
+	model_instance.position = weapon.data.model_position
+	model_instance.rotation_degrees = weapon.data.model_rotation_degrees
+	model_instance.scale = Vector3.ONE * weapon.data.model_scale
+	_weapon_model = model_instance
+
+
+func _notify(text: String) -> void:
+	if _notice_cooldown > 0.0:
+		return
+	_notice_cooldown = 1.5
+	notice.emit(text)
+
+
 # --- Ataque -----------------------------------------------------------------
 
+## Bônus de velocidade de ataque (%) vindo da arma equipada.
+func get_attack_speed_bonus() -> int:
+	var weapon: ItemInstance = inventory.weapon
+	if weapon == null:
+		return 0
+	return weapon.attack_speed_bonus
+
+
+## Tempo real entre flechas, já com o bônus de Vel. Atk.
+func get_attack_cooldown() -> float:
+	return attack_cooldown / (1.0 + float(get_attack_speed_bonus()) / 100.0)
+
+
+## Dano de uma flecha: dano base do personagem + ATK sorteado do arco.
+func roll_shot_damage() -> int:
+	var weapon: ItemInstance = inventory.weapon
+	if weapon == null:
+		return damage
+	return damage + weapon.roll_attack()
+
+
 func get_cooldown_ratio() -> float:
-	if attack_cooldown <= 0.0:
+	var cooldown: float = get_attack_cooldown()
+	if cooldown <= 0.0:
 		return 0.0
-	return clampf(_cooldown_left / attack_cooldown, 0.0, 1.0)
+	return clampf(_cooldown_left / cooldown, 0.0, 1.0)
 
 
 func try_attack() -> void:
 	if is_dead or _cooldown_left > 0.0:
 		return
-	_cooldown_left = attack_cooldown
+	if inventory.weapon == null:
+		_notify("Sem arco! Compre um no Vendedor de Armas e equipe no inventário.")
+		return
+	var cooldown: float = get_attack_cooldown()
+	_cooldown_left = cooldown
 
 	var target: Node3D = get_attack_target()
 	_aim_at(target)
 	visual.rotation.y = atan2(_facing.x, _facing.z)
-	_aim_lock_left = attack_cooldown
+	_aim_lock_left = cooldown
 
 	if animator != null:
-		animator.call("play_shoot", attack_cooldown)
+		animator.call("play_shoot", cooldown)
 	else:
 		_play_anim("attack")
 
@@ -328,7 +461,7 @@ func _release_arrow(target: Node3D) -> void:
 		container = get_tree().current_scene
 	container.add_child(arrow)
 	arrow.global_position = muzzle.global_position
-	arrow.call("launch", _facing, arrow_speed, damage, self)
+	arrow.call("launch", _facing, arrow_speed, roll_shot_damage(), self)
 
 
 # --- Vida -------------------------------------------------------------------
